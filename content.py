@@ -9,13 +9,13 @@ manufacturer's own description, kept for factual accuracy.
 COMPANY = {
     "name": "8BTSI Corp.",
     "legal": "8BTSI Corp.",
-    "tagline": "Being On-Air is Global",
+    "tagline": "Being On-Air is Universal",
     "founded": "November 2006",
     "address_line1": "JEB Building, Unit 305",
     "address_line2": "Eulogio Amang Rodriguez Ave., Rosario",
     "address_line3": "Pasig City 1609, Metro Manila",
-    "phone_display": "02 275 4035",
-    "phone_link": "+6322754035",
+    "phone_display": "02 8700 3731",
+    "phone_link": "+63287003731",
     "email": "info@btsi.com.ph",
     "support_email": "support@btsi.com.ph",
     "hours": "Weekdays, 8:30am to 5:30pm",
@@ -24,46 +24,103 @@ COMPANY = {
 }
 
 HOME = {
-    "hero_eyebrow": "Broadcast supply and engineering since 2006",
-    "hero_h1": "Transmission, studio and playout equipment for Philippine broadcasters.",
-    "hero_sub": (
-        "8BTSI Corp supplies the transmitters, antennas, consoles, processors and "
-        "playout systems that put radio and television stations on air, and our "
-        "engineers install and commission them anywhere in the country."
+    "title": "8BTSI Corp. | Broadcast equipment and engineering, Philippines",
+    "h1": "Broadcast equipment and engineering",
+    "sub": (
+        "8BTSI supplies, installs and services transmitters, antennas, consoles and "
+        "playout systems for radio and TV stations across the Philippines."
     ),
-    "hero_cta_primary": "Browse equipment",
-    "hero_cta_secondary": "Request a quote",
-
-    "pillars_h2": "What we carry",
-    "pillars_sub": (
-        "Five equipment groups covering the signal chain from the studio microphone "
-        "to the antenna."
-    ),
-
-    "services_h2": "Engineering and project services",
-    "services_sub": (
-        "Supply is one part of the contract. We plan the system, install it, wire it "
-        "and hand it over commissioned."
-    ),
+    "cta_primary": "Request a quote",
+    "cta_secondary": "View equipment",
 
     "brands_h2": "Brands we represent",
-    "brands_sub": (
-        "Fourteen manufacturers whose equipment we carry, install and support in the "
-        "Philippines."
+    "brands_sub": "Choose a brand to see its products.",
+
+    "pillars_h2": "Equipment",
+    "pillars_sub": "%(products)s products in %(pillars)s groups.",
+
+    "emergency_h2": "24/7 emergency service",
+    "emergency_sub": (
+        "When a storm or a disaster takes a station off air, call us at any hour."
+    ),
+    "emergency_steps": [
+        ("At once", "Engineers and equipment are sent to the transmitter site."),
+        ("24 to 48 hours", "Site response for standard issues."),
+        ("7 days", "Longest turnaround for severe structural damage."),
+    ],
+
+    "services_h2": "Services",
+    "testi_h2": "Customers",
+
+    "close_h2": "Being On-Air is Universal",
+    "close_body": (
+        "8BTSI Corp has served broadcasters in the Philippines since November 2006. "
+        "Send us the power, coverage and studio you need and we will quote the "
+        "equipment for it."
     ),
 
-    "featured_h2": "Three we are asked for most.",
-    "featured_sub": "Telos on the phones, Omnia on the processing, Axia on the desk.",
-
-    "testi_h2": "What stations say.",
-    "testi_sub": "Three customers, in their own words.",
-
-    "cta_h2": "Tell us what the station needs.",
+    "cta_h2": "Quotes and enquiries",
     "cta_body": (
-        "Send us the power, coverage and studio requirements and we will specify the "
-        "equipment against them and quote it."
+        "Send us the power, coverage and studio you need and we will quote the "
+        "equipment for it."
     ),
 }
+
+# The five stops of the scroll scene on the home page. "from" and "to" are
+# counted in screens scrolled and match the camera stops in src/scene/main.js.
+# An item is a product slug with one line, or a title, a line and an address.
+SCENE_STOPS = [
+    {
+        "id": "studio", "nav": "Studio", "from": 0.95, "to": 2.08,
+        "title": "Studio", "photo": "studio-mic", "alt": "Studio microphone behind a pop filter",
+        "body": "Microphone arms, phone systems, intercom and wall panels for radio and TV studios.",
+        "items": [
+            ("mika-desktop-mic-arm", "Mounts to the studio desk"),
+            ("telos-vxs", "Puts phone callers on air over IP"),
+            ("sunwood-cnc-pet-panel", "Wall panels cut to shape, including hexagons"),
+        ],
+    },
+    {
+        "id": "console", "nav": "Console", "from": 2.3, "to": 3.45,
+        "title": "Consoles", "photo": "console-flag", "alt": "Lit mixing console in a radio studio",
+        "body": "On-air and production consoles that carry audio over the network.",
+        "items": [
+            ("axia-quasar", "Modular console for on-air studios"),
+            ("axia-pulsar", "Compact console with motorised faders"),
+            ("intellimix-pro", "8-channel desktop mixer"),
+        ],
+    },
+    {
+        "id": "transmitter", "nav": "Transmitter", "from": 3.88, "to": 5.02,
+        "title": "Processing and transmitters", "photo": "circuit", "alt": "Transmitter circuit boards",
+        "body": "Audio processors, FM, AM and digital TV transmitters.",
+        "items": [
+            ("omnia-xii", "Broadcast audio processor"),
+            ("teko-cortex", "FM, 5kW to 100kW"),
+            ("anywave-magma", "Digital TV, 5kW to 12.5kW"),
+        ],
+    },
+    {
+        "id": "antenna", "nav": "Antenna", "from": 5.5, "to": 6.62,
+        "title": "Antennas", "photo": "tower", "alt": "Lattice broadcast tower against a blue sky",
+        "body": "FM and TV antennas and the software to plan their coverage.",
+        "items": [
+            ("psi-fmt", "FM antenna element for tower mounting"),
+            ("aldena-atu-08-07-42x", "UHF panel for digital TV"),
+            ("emlab", "Antenna and coverage software"),
+        ],
+    },
+    {
+        "id": "nationwide", "nav": "Nationwide", "from": 7.05, "to": 8.6,
+        "title": "Nationwide installation", "photo": "engineers", "alt": "Two 8BTSI engineers working inside an open transmitter cabinet",
+        "body": "Our engineers plan, install and commission stations across the Philippines.",
+        "items": [
+            ("System design", "Frequency planning and transmission setup", "/services/#system-design"),
+            ("Freight and permits", "Licensing, forwarding and delivery", "/services/#freight"),
+            ("After sales", "Maintenance, repairs and online support", "/services/#after-sales"),
+        ],
+    },
+]
 
 # Each pillar: slug, title, short line for cards, longer intro for the page.
 PILLARS = {
@@ -71,10 +128,10 @@ PILLARS = {
         "title": "RF transmission",
         "card": "FM and AM transmitters, remote control units and radio antennas.",
         "intro": (
-            "Radio transmission runs from a 20W community FM exciter up to a 50kW AM "
-            "plant. We carry Elenos FM transmitters and Continental Lensa AM "
-            "transmitters, the remote control and changeover units that keep an "
-            "unattended site running, and Aldena antennas to radiate the result."
+            "Radio transmission from a 20W community FM exciter up to a 100kW FM "
+            "plant. We carry Elenos and Teko FM transmitters, Continental Lensa "
+            "AM transmitters, the remote control and changeover units that keep an "
+            "unattended site running, and Aldena and PSI antennas."
         ),
         "meta": (
             "FM and AM transmitters, remote control units, changeover systems and "
@@ -86,10 +143,10 @@ PILLARS = {
         "title": "TV transmission",
         "card": "Television transmitters, exciters, headend and loudness control.",
         "intro": (
-            "Digital and analogue television transmission built around Itelco "
-            "transmitters and MEX II exciters, with Tecsys headend equipment for "
-            "receiving, converting and remultiplexing feeds, Linear Acoustic "
-            "processors for loudness compliance, and Aldena antennas for Band I, "
+            "Digital and analogue television transmission with Anywave and "
+            "Itelco transmitters, Tecsys headend equipment for "
+            "receiving, converting and remultiplexing feeds, Linear Acoustic and "
+            "Junger processors for loudness, and Aldena and PSI antennas for Band I, "
             "Band III and UHF."
         ),
         "meta": (
@@ -114,16 +171,16 @@ PILLARS = {
     },
     "studio-audio": {
         "title": "Studio and audio",
-        "card": "AoIP consoles, processing, routing, phone systems and acoustics.",
+        "card": "AoIP consoles, processing, routing, phone systems and intercom.",
         "intro": (
             "A studio built on audio over IP. Axia consoles and xNodes carry the audio "
             "on the network, Omnia processors shape what goes to the transmitter, "
-            "Telos systems put callers on air, Yellowtec mounts the microphones and "
-            "Vicoustic panels treat the room."
+            "Telos systems put callers on air, D&R and Yellowtec make the "
+            "smaller mixers and Telos Infinity is the intercom."
         ),
         "meta": (
             "Axia AoIP mixing consoles, Omnia audio processing, Telos talkshow "
-            "systems, routing, microphone arms and acoustic treatment from 8BTSI Corp "
+            "systems, routing, mixers and intercom from 8BTSI Corp "
             "in the Philippines."
         ),
     },
@@ -133,12 +190,38 @@ PILLARS = {
         "intro": (
             "Links that bring audio and video back from the field over whatever "
             "network is available. Telos codecs cover ISDN, IP and streaming links "
-            "between studio and transmitter, and Comrex LiveShot sends two-way HD "
-            "video over bonded cellular."
+            "between studio and transmitter, Comrex sends audio and video from the "
+            "field and VideoFlow carries live video over IP networks."
         ),
         "meta": (
             "Telos and Comrex audio and video IP codecs for remote broadcasts and "
             "studio to transmitter links, supplied in the Philippines by 8BTSI Corp."
+        ),
+    },
+    "essentials": {
+        "title": "Broadcast essentials",
+        "card": "Remote monitoring, TV encoders, microphone arms and signal lamps.",
+        "intro": (
+            "The equipment around the main chain. TSDA reports on unattended "
+            "transmitter sites, EiTV encodes digital TV and inserts captions, and "
+            "Yellowtec makes the microphone arms and the signal lamps."
+        ),
+        "meta": (
+            "Remote monitoring, digital TV encoders, microphone arms and signalling "
+            "lamps for broadcast stations, supplied in the Philippines by 8BTSI Corp."
+        ),
+    },
+    "acoustics": {
+        "title": "Acoustics",
+        "card": "Wall panels and soundproof booths for studios and offices.",
+        "intro": (
+            "Sunwood and Vicoustic panels treat the walls and ceiling of a studio. "
+            "Sunwood booths give one person or a small meeting a quiet room without "
+            "building one."
+        ),
+        "meta": (
+            "Acoustic wall panels and soundproof booths for studios and offices, "
+            "supplied in the Philippines by 8BTSI Corp."
         ),
     },
 }
@@ -148,6 +231,11 @@ CATEGORY_TITLES = {
     "fm-remote-control-unit": "FM remote control and changeover",
     "am-transmitters": "AM transmitters",
     "radio-broadcast-antennas": "Radio broadcast antennas",
+    "antenna-software": "Antenna software",
+    "ip-intercom": "IP intercom",
+    "remote-monitoring": "Remote monitoring",
+    "tv-encoders": "TV encoders",
+    "acoustic-booths": "Acoustic booths",
     "tv-transmitters": "TV transmitters",
     "tv-exciters": "TV exciters",
     "tv-headend": "TV headend",
@@ -170,57 +258,51 @@ CATEGORY_TITLES = {
     "video-codecs": "Video codecs",
 }
 
-# The three brand posters carried over from the old home page. Each is a
-# product photograph on that manufacturer's colour, with no text baked in, so
-# the heading and line below are set in our own type over the top.
-FEATURED = [
-    {
-        "brand": "telos",
-        "line": "Broadcast telephone systems",
-        "blurb": "Callers on air with hybrid processing and echo cancellation.",
-    },
-    {
-        "brand": "omnia",
-        "line": "Audio processing",
-        "blurb": "What sits between the studio and the transmitter and decides how a station sounds.",
-    },
-    {
-        "brand": "axia",
-        "line": "AoIP consoles and routing",
-        "blurb": "Six faders up to forty, with the audio carried on the network.",
-    },
-]
-
+# The six services in the 2026 brochure.
 SERVICES = [
     {
-        "title": "Project management",
-        "body": (
-            "We plan the system, schedule the work and run it to handover. System "
-            "planning, studio design layout and customer training are part of it."
-        ),
+        "id": "antenna", "title": "Antenna infrastructure and engineering", "photo": "tower",
+        "alt": "Lattice broadcast tower against a blue sky",
+        "body": "We design, supply and install the tower antennas and the lines that feed them.",
+        "points": ["Antenna supply", "Tower installation", "Coverage planning"],
     },
     {
-        "title": "Engineering services",
-        "body": (
-            "Our engineers install and commission equipment on site, with years of "
-            "field experience in Philippine broadcast behind them."
-        ),
+        "id": "system-design", "title": "System design, deployment and commissioning", "photo": "console-flag",
+        "alt": "Lit mixing console in a radio studio",
+        "body": "We plan the station, set up the transmission chain and test it before handover.",
+        "points": ["Signal testing", "Frequency planning", "Transmission setup"],
     },
     {
-        "title": "Installation and wiring",
-        "body": (
-            "Racks, cabling, grounding and the transmitter site itself. The station "
-            "takes delivery of a commissioned system."
-        ),
+        "id": "after-sales", "title": "Project management and after sales support", "photo": "solder",
+        "alt": "Engineer repairing a circuit board",
+        "body": "One team runs the project and looks after the equipment once it is on air.",
+        "points": ["Preventive maintenance", "Troubleshooting", "24/7 online support"],
     },
     {
-        "title": "Product training",
+        "id": "studio-design", "title": "Studio design and technical integration", "photo": "studio-desk",
+        "alt": "Radio studio desk with a console, a screen and headphones",
+        "body": "We lay out the studio, wire it and connect it to the rest of the station.",
+        "points": ["Studio layout", "Technical integration", "Infrastructure planning"],
+    },
+    {
+        "id": "emergency", "title": "24/7 broadcast emergency service", "photo": "engineers",
+        "alt": "Two 8BTSI engineers working inside an open transmitter cabinet",
         "body": (
-            "We train your operators and engineers on the equipment before we leave."
+            "Engineers go to transmitter sites hit by disasters and severe weather, at "
+            "any hour. Site response is within 24 to 48 hours for standard issues and "
+            "severe structural damage takes 7 days at most."
         ),
+        "points": ["Emergency equipment", "Spare parts", "On-site repair"],
+    },
+    {
+        "id": "freight", "title": "Permits, freight and delivery", "photo": "circuit",
+        "alt": "Transmitter circuit boards",
+        "body": "We handle the permits and licences and bring the equipment to the station.",
+        "points": ["Permits and licensing", "Equipment forwarding", "On-time delivery"],
     },
 ]
 
+# {brands}, {products} and {pillars} are filled in from the data by build.py.
 COMPANY_PAGE = {
     "h1": "Our company",
     "lead": "Broadcast equipment supplied, installed and supported in the Philippines.",
@@ -228,17 +310,17 @@ COMPANY_PAGE = {
         "8BTSI Corp was established in November 2006 to serve the broadcast and "
         "telecom industry in the Philippines.",
         "The company is a team of sales executives and engineers with long experience "
-        "in Philippine broadcast. We supply equipment from fourteen manufacturers and "
+        "in Philippine broadcast. We supply equipment from {brands} manufacturers and "
         "support it here with project management, system planning, installation and "
         "wiring, and product training.",
-        "We aim to supply reliable equipment at a price a station can carry, and to "
+        "We aim to supply reliable equipment at a price a station can carry and to "
         "stay reachable after the installation is signed off.",
     ],
     "stats": [
-        {"figure": "2006", "label": "Serving Philippine broadcast since"},
-        {"figure": "14", "label": "Manufacturers represented"},
-        {"figure": "106", "label": "Products in the catalogue"},
-        {"figure": "Nationwide", "label": "Installation and service coverage"},
+        {"figure": "20", "label": "Years of service"},
+        {"figure": "{brands}", "label": "Manufacturers represented"},
+        {"figure": "{products}", "label": "Products in the catalogue"},
+        {"figure": "24/7", "label": "Emergency service"},
     ],
 }
 

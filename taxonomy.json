@@ -7,7 +7,8 @@
         "fm-transmitters",
         "fm-remote-control-unit",
         "am-transmitters",
-        "radio-broadcast-antennas"
+        "radio-broadcast-antennas",
+        "antenna-software"
       ]
     },
     "tv-transmission": {
@@ -37,10 +38,8 @@
         "broadcast-telephone-systems",
         "microphone-processing",
         "audio-mixers",
-        "mic-arm",
-        "signaling-device",
         "streaming-audio-processing-encoding",
-        "acoustic-panels"
+        "ip-intercom"
       ]
     },
     "ip-codecs": {
@@ -48,6 +47,22 @@
       "categories": [
         "audio-codecs",
         "video-codecs"
+      ]
+    },
+    "essentials": {
+      "title": "Broadcast essentials",
+      "categories": [
+        "remote-monitoring",
+        "tv-encoders",
+        "mic-arm",
+        "signaling-device"
+      ]
+    },
+    "acoustics": {
+      "title": "Acoustics",
+      "categories": [
+        "acoustic-panels",
+        "acoustic-booths"
       ]
     }
   }

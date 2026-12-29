@@ -1,0 +1,10 @@
+{
+  "title": "WinMedia winAi",
+  "brand": "winmedia",
+  "categories": [
+    "radio-automation"
+  ],
+  "photo": "",
+  "excerpt": "Writes scripts and makes voice segments for news, weather and other regular items.",
+  "body": "Works with winMedia and other systems. Finished audio and its metadata go to playout on a schedule."
+}

@@ -8,3 +8,5 @@ __pycache__/
 # convenient; until then they stay out of the repository.
 /catalogue.json
 /publish.bat
+
+node_modules/

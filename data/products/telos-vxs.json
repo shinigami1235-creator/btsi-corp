@@ -1,0 +1,10 @@
+{
+  "title": "Telos VXs VoIP System",
+  "brand": "telos",
+  "categories": [
+    "broadcast-telephone-systems"
+  ],
+  "photo": "",
+  "excerpt": "Virtual version of the Telos VX broadcast phone system.",
+  "body": "Works with AES67, Livewire and SIP, and is managed from a web browser."
+}

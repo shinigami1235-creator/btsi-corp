@@ -14,9 +14,11 @@ import json
 import os
 import re
 import shutil
+import sys
 import urllib.parse
 
 import content as C
+import home
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
@@ -47,7 +49,14 @@ TARGET = "pages"
 GH_USER = "shinigami1235-creator"
 REPO = "btsi-corp"
 
-if TARGET == "pages":
+# python build.py --local builds for a server on this computer, with no prefix.
+LOCAL = "--local" in sys.argv or os.environ.get("BTSI_LOCAL") == "1"
+
+if LOCAL:
+    BASE = ""
+    SITE_URL = "http://localhost:8000"
+    NOINDEX = True
+elif TARGET == "pages":
     BASE = "/" + REPO
     SITE_URL = "https://%s.github.io/%s" % (GH_USER, REPO)
     NOINDEX = True
@@ -61,63 +70,6 @@ else:
 # back to True only on a host that can accept a POST.
 FORMS = False
 
-# Editorial photography for the home page. Three Unsplash photographs, served
-# from the Unsplash CDN with sizing in the query string. To host them yourself,
-# download each one, save it under assets/site/, and change "src" to
-# "/assets/site/<file>.jpg". Nothing else in the build refers to them.
-UNSPLASH = "https://images.unsplash.com/%s?auto=format&fit=crop&w=1920&q=70"
-UNSPLASH_W = (640, 960, 1280, 1920)
-
-
-def photo_srcset(photo_id):
-    """Four widths so a phone fetches a phone-sized file.
-
-    The hero and the gallery ask for the same widths and the same sizes, so the
-    browser reuses one download for both rather than fetching each photograph
-    twice.
-    """
-    base = "https://images.unsplash.com/%s?auto=format&fit=crop&q=70&w=%d"
-    return ", ".join("%s %dw" % (base % (photo_id, w), w) for w in UNSPLASH_W)
-
-SCENES = [
-    {
-        "key": "transmitter",
-        "id": "photo-1533664488202-6af66d26c44a",
-        "src": UNSPLASH % "photo-1533664488202-6af66d26c44a",
-        "credit": "Mario Caruso, https://unsplash.com/photos/0C9VmZUqcT8",
-        "alt": "Broadcast transmission masts silhouetted against the sky at sunset",
-        "label": "Transmitter site",
-        "head": "From a 20W exciter to a 50kW AM plant.",
-        "body": "Elenos FM transmitters, Continental Lensa AM transmitters, the remote "
-                "control and changeover units that keep an unattended site running, and "
-                "Aldena antennas to radiate the result.",
-    },
-    {
-        "key": "studio",
-        "id": "photo-1767474833531-c1be2788064a",
-        "src": UNSPLASH % "photo-1767474833531-c1be2788064a",
-        "credit": "Jacob Hodgson, https://unsplash.com/photos/Zwl5xuwGVUU",
-        "alt": "A broadcast audio mixing console with its channel buttons lit",
-        "label": "Studio",
-        "head": "A studio built on audio over IP.",
-        "body": "Axia consoles and xNodes carry the audio on the network, Omnia processors "
-                "shape what goes to the transmitter, Telos systems put callers on air, "
-                "Yellowtec mounts the microphones and Vicoustic panels treat the room.",
-    },
-    {
-        "key": "playout",
-        "id": "photo-1768222935380-0a3a76fbb42e",
-        "src": UNSPLASH % "photo-1768222935380-0a3a76fbb42e",
-        "credit": "Gabriel Weyand, https://unsplash.com/photos/X8uonmU2Ssw",
-        "alt": "A television gallery monitor showing a multiview of several camera feeds",
-        "label": "Playout and headend",
-        "head": "Automation that runs a channel without someone watching the clock.",
-        "body": "PlayBox covers television playout, ingest, on-screen graphics, ad insertion "
-                "and archive, while WinMedia handles radio playout, music scheduling and "
-                "traffic.",
-    },
-]
-
 ARROW = ('<svg width="15" height="11" viewBox="0 0 15 11" aria-hidden="true">'
          '<path d="M9.5 1l4.5 4.5L9.5 10M14 5.5H0" fill="none" stroke="currentColor" '
          'stroke-width="1.6"/></svg>')
@@ -129,6 +81,7 @@ def load_json(name):
         return json.load(f)
 
 
+SCENE_V = stamp("station.js")
 CSS_V = stamp("style.css")
 JS_V = stamp("site.js")
 
@@ -381,9 +334,9 @@ def nav_html(active=""):
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <div class="wrap head-inner">
-    <a class="logo" href="/" aria-label="8BTSI Corp home">
+    <a class="logo" href="/">
       <img class="logo-mark" src="/assets/site/logo-mark.png" alt="" width="160" height="160">
-      <img class="logo-word" src="/assets/site/logo-word-light.png" alt="8BTSI Corp." width="543" height="88">
+      <img class="logo-word" src="/assets/site/logo-word-light.png" alt="8BTSI Corp. home" width="543" height="88">
     </a>
     <button class="burger" aria-expanded="false" aria-controls="sitenav" aria-label="Open menu">
       <span></span><span></span><span></span>
@@ -497,10 +450,12 @@ def page(title, desc, body, path, active="", jsonld=None, og_type="website", pre
 <meta property="og:description" content="%(desc)s">
 <meta property="og:type" content="%(ogtype)s">
 <meta property="og:url" content="%(canonical)s">
-<meta name="theme-color" content="#113C93">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap">
+<meta property="og:image" content="%(site)s/assets/site/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#050c20">
+<link rel="preload" href="/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css%(css_v)s">
 <link rel="icon" href="/assets/site/icon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="/assets/site/icon-192.png" sizes="192x192" type="image/png">
@@ -508,7 +463,7 @@ def page(title, desc, body, path, active="", jsonld=None, og_type="website", pre
 <link rel="shortcut icon" href="/assets/site/favicon.ico">
 %(preload)s%(ld)s
 </head>
-<body>
+<body class="%(cls)s">
 %(nav)s
 <main id="main">
 %(body)s
@@ -523,7 +478,7 @@ def page(title, desc, body, path, active="", jsonld=None, og_type="website", pre
         "preload": preload,
         "ogtype": og_type, "ld": ld, "nav": nav_html(active),
         "body": body, "foot": footer_html(),
-        "css_v": CSS_V, "js_v": JS_V,
+        "css_v": CSS_V, "js_v": JS_V, "site": SITE_URL, "cls": "home" if active == "home" else "inner",
     }
 
 
@@ -662,46 +617,26 @@ def brand_mark(slug, name):
             % (e(logo), e(name)))
 
 
-def testimonials_band():
-    if not TESTIMONIALS:
-        return ""
-    bg = site_image("testimonials.jpg")
-    quotes = "".join("""
-<figure class="quote%s">
-  <blockquote>%s</blockquote>
-  <figcaption><b>%s</b><span>%s</span></figcaption>
-</figure>""" % (" on" if i == 0 else "", e(t["quote"]), e(t["name"]), e(t["role"]))
-        for i, t in enumerate(TESTIMONIALS))
-    dots = "".join('<button class="q-dot%s" type="button" aria-label="Quote %d"></button>'
-                   % (" on" if i == 0 else "", i + 1) for i in range(len(TESTIMONIALS)))
-    return """
-<section class="testi%s" id="customers"%s>
-  <div class="wrap testi-in">
-    <div class="sec-head r">
-      <p class="eyebrow">Customers</p>
-      <h2>%s</h2>
-      <p>%s</p>
-    </div>
-    <div class="quotes r" data-d="1">%s</div>
-    <div class="q-dots">%s</div>
-  </div>
-</section>""" % (" has-bg" if bg else "",
-                 (' style="background-image:url(%s)"' % e(bg)) if bg else "",
-                 e(C.HOME["testi_h2"]), e(C.HOME["testi_sub"]), quotes, dots)
+def fill(text):
+    """{brands}, {products} and {pillars} in the copy come from the data."""
+    return (text.replace("{brands}", str(len(BRANDS))).replace("{products}", str(len(PRODUCTS)))
+                .replace("{pillars}", str(len(tax["pillars"]))))
 
 
 def stats_html(stats):
-    """A figure counts up; a word like "Nationwide" is set smaller so it fits
-    the box instead of running out of it."""
-    out = []
-    for s in stats:
-        fig, label = s["figure"], s["label"]
-        counts = fig.isdigit() and fig != "2006"
-        out.append('<div class="stat"><strong class="%s"%s>%s</strong><span>%s</span></div>'
-                   % ("stat-n" if fig.isdigit() else "stat-word",
-                      ' data-count="%s"' % e(fig) if counts else "",
-                      "0" if counts else e(fig), e(label)))
-    return "".join(out)
+    return "".join('<div class="stat"><strong>%s</strong><span>%s</span></div>'
+                   % (e(fill(x["figure"])), e(x["label"])) for x in stats)
+
+
+def head_photo(name):
+    """A brochure photograph in a hexagon beside the page title."""
+    return ('<div class="head-hex" aria-hidden="true"><img src="/assets/photos/%s.webp" alt="" '
+            'width="900" height="900"></div>' % name) if name else ""
+
+
+PILLAR_PHOTO = {"rf-transmission": "tower", "tv-transmission": "circuit", "playout": "operator",
+                "studio-audio": "studio-desk", "ip-codecs": "presenter", "essentials": "mic-arms",
+                "acoustics": "studio-mic"}
 
 
 def company_quotes():
@@ -719,42 +654,6 @@ def company_quotes():
   <div class="cat-head"><h2>%s</h2></div>
   %s
 </div>""" % (e(C.HOME["testi_h2"]), items)
-
-
-def featured_band():
-    """The three brand posters from the old home page, retyped."""
-    tiles = []
-    for i, f in enumerate(C.FEATURED):
-        img = featured_image(f["brand"])
-        if not img:
-            continue
-        meta = BRANDS.get(f["brand"])
-        if not meta:
-            continue
-        tiles.append("""
-<a class="feat r"%s href="/brands/%s/">
-  <img src="%s" alt="%s equipment supplied by 8BTSI Corp" loading="lazy">
-  <span class="feat-body">
-    <i>%s</i>
-    <strong>%s</strong>
-    <span>%s</span>
-    <em>%s %s</em>
-  </span>
-</a>""" % ('' if i == 0 else ' data-d="%d"' % i, e(f["brand"]), e(img), e(meta["name"]),
-           e(f["line"]), e(meta["name"]), e(f["blurb"]), e(C.UI["view_all"]), ARROW))
-    if not tiles:
-        return ""
-    return """
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head r">
-      <p class="eyebrow">Featured</p>
-      <h2>%s</h2>
-      <p>%s</p>
-    </div>
-    <div class="feats">%s</div>
-  </div>
-</section>""" % (e(C.HOME["featured_h2"]), e(C.HOME["featured_sub"]), "".join(tiles))
 
 
 def search_box(scope):
@@ -809,178 +708,7 @@ def cta_band():
 
 # ------------------------------------------------------------------- pages
 def build_home():
-    pillars = "".join("""
-<a class="pillar r"%s href="/equipment/%s/">
-  <span class="pillar-n">%02d</span>
-  <h3>%s</h3>
-  <p>%s</p>
-  <span class="pillar-count">%d products</span>
-  <span class="pillar-go">%s</span>
-</a>""" % ('' if i == 0 else ' data-d="%d"' % min(i, 5),
-           s, i + 1, e(d["title"]), e(C.PILLARS[s]["card"]),
-           len({x for c in d["categories"] for x in tax["categories"].get(c, [])}), ARROW)
-        for i, (s, d) in enumerate(tax["pillars"].items()))
-
-    services = "".join("""
-<div class="svc r" data-d="%d">
-  <span class="svc-n">%02d</span>
-  <h3>%s</h3>
-  <p>%s</p>
-</div>""" % (i + 1, i + 1, e(s["title"]), e(s["body"])) for i, s in enumerate(C.SERVICES))
-
-    brands = "".join(
-        '<a class="brand-chip" href="/brands/%s/">%s<strong>%s</strong><span>%s</span></a>'
-        % (b, brand_mark(b, BRANDS[b]["name"]), e(BRANDS[b]["name"]), e(BRANDS[b]["line"]))
-        for b in sorted(BRANDS, key=lambda x: BRANDS[x]["name"]))
-
-    # Only the first slide is a real img. The other two are absolutely
-    # positioned over the viewport, so loading="lazy" would not defer them:
-    # the browser treats anything inside the viewport as needed now. They carry
-    # their source in data-src and site.js swaps it in after load instead.
-    slides = "".join(
-        ('<div class="slide on"><img src="%s" srcset="%s" sizes="100vw" alt="%s" '
-         'fetchpriority="high" width="1920" height="1080"></div>'
-         % (e(s["src"]), e(photo_srcset(s["id"])), e(s["alt"]))
-         if i == 0 else
-         '<div class="slide"><img data-src="%s" data-srcset="%s" sizes="100vw" alt="%s" '
-         'width="1920" height="1080"></div>'
-         % (e(s["src"]), e(photo_srcset(s["id"])), e(s["alt"])))
-        for i, s in enumerate(SCENES))
-
-    first = SCENES[0]
-    preload = ('<link rel="preload" as="image" href="%s" imagesrcset="%s" '
-               'imagesizes="100vw" fetchpriority="high">\n'
-               % (e(first["src"]), e(photo_srcset(first["id"]))))
-
-    # The first gallery photograph is the one already in the hero, so it costs
-    # nothing. The other two wait until the gallery is nearly in view, because
-    # loading="lazy" fires about 1250px early and that is closer than this
-    # section sits on a phone.
-    gallery = "".join("""
-<div class="gal-item">
-  <img %s="%s" %s="%s" sizes="100vw" alt="%s" width="1920" height="840">
-  <div class="gal-cap">
-    <i>%s</i>
-    <h3>%s</h3>
-    <p>%s</p>
-  </div>
-</div>""" % ("src" if i == 0 else "data-src", e(s["src"]),
-             "srcset" if i == 0 else "data-srcset", e(photo_srcset(s["id"])),
-             e(s["alt"]), e(s["label"]), e(s["head"]), e(s["body"]))
-        for i, s in enumerate(SCENES))
-
-    ticker_bits = [C.COMPANY["tagline"]] + [d["title"] for d in tax["pillars"].values()]
-    ticker_bits.append("Nationwide installation")
-    ticker = "".join("<span>%s</span>" % e(t) for t in ticker_bits)
-
-    n_products, n_brands = len(PRODUCTS), len(BRANDS)
-    stats = stats_html(C.COMPANY_PAGE["stats"])
-
-    credits = "\n".join("     %s: %s" % (s["label"], s["credit"]) for s in SCENES)
-
-    body = """
-<!-- Photographs on this page, from Unsplash under the Unsplash licence.
-%(credits)s
--->
-<section class="hero">
-  <div class="hero-bg">%(slides)s</div>
-  <div class="hero-rule" aria-hidden="true"></div>
-  <div class="wrap hero-inner">
-    <p class="onair r">%(eyebrow)s</p>
-    <h1 class="r" data-d="1">%(h1)s</h1>
-    <div class="hero-row r" data-d="2">
-      <p class="lede">%(sub)s</p>
-      <div class="hero-cta">
-        <a class="btn" href="/equipment/rf-transmission/">%(cta1)s</a>
-        <a class="btn btn-ghost" href="/contact/#quote">%(cta2)s</a>
-      </div>
-    </div>
-    <div class="hero-dots r" data-d="3"></div>
-  </div>
-  <div class="scroll-cue" aria-hidden="true">Scroll<i></i></div>
-</section>
-
-<div class="ticker"><div class="tick-track">%(ticker)s</div></div>
-
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head r">
-      <p class="eyebrow">Equipment</p>
-      <h2>%(ph2)s</h2>
-      <p>%(psub)s</p>
-    </div>
-    <div class="pillars">%(pillars)s</div>
-  </div>
-</section>
-
-<section class="section" style="padding-top:0">
-  <div class="wrap">
-    <div class="gal r">
-      <div class="gal-view">%(gallery)s</div>
-      <div class="gal-ctl">
-        <span class="gal-i"><b>01</b> / %(gn)02d</span>
-        <div class="gal-bar"><b></b></div>
-        <button class="gal-btn gal-prev" type="button" aria-label="Previous"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M6 1L1 6l5 5M1 6h14" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-        <button class="gal-btn gal-next" type="button" aria-label="Next"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M10 1l5 5-5 5M15 6H1" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      </div>
-    </div>
-  </div>
-</section>
-
-%(featured)s
-
-%(testimonials)s
-
-<section class="section slab">
-  <div class="wrap">
-    <div class="sec-head r">
-      <p class="eyebrow">Services</p>
-      <h2>%(sh2)s</h2>
-      <p>%(ssub)s</p>
-    </div>
-    <div class="svc-grid">%(services)s</div>
-  </div>
-</section>
-
-<section class="section">
-  <div class="wrap">
-    <div class="sec-head r">
-      <p class="eyebrow">Company</p>
-      <h2>%(ch2)s</h2>
-      <p>%(csub)s</p>
-    </div>
-    <div class="stats r" data-d="1">%(stats)s</div>
-  </div>
-</section>
-
-<section class="section" style="padding-top:0">
-  <div class="wrap">
-    <div class="sec-head r">
-      <p class="eyebrow">Brands</p>
-      <h2>%(bh2)s</h2>
-      <p>%(bsub)s</p>
-    </div>
-    <div class="brand-strip r" data-d="1">%(brands)s</div>
-  </div>
-</section>
-%(cta)s
-""" % {
-        "credits": credits,
-        "featured": featured_band(), "testimonials": testimonials_band(),
-        "slides": slides, "ticker": ticker, "gallery": gallery, "gn": len(SCENES),
-        "eyebrow": e(C.HOME["hero_eyebrow"]), "h1": e(C.HOME["hero_h1"]),
-        "sub": e(C.HOME["hero_sub"]), "cta1": e(C.HOME["hero_cta_primary"]),
-        "cta2": e(C.HOME["hero_cta_secondary"]),
-        "ph2": e(C.HOME["pillars_h2"]), "psub": e(C.HOME["pillars_sub"]),
-        "pillars": pillars,
-        "sh2": e(C.HOME["services_h2"]), "ssub": e(C.HOME["services_sub"]),
-        "services": services,
-        "ch2": e(C.COMPANY_PAGE["lead"]), "csub": e(C.COMPANY_PAGE["body"][0]),
-        "stats": stats,
-        "bh2": e(C.HOME["brands_h2"]), "bsub": e(C.HOME["brands_sub"]),
-        "brands": brands, "cta": cta_band(),
-    }
-
+    body = home.body(sys.modules[__name__])
     co = C.COMPANY
     ld = {
         "@context": "https://schema.org", "@type": "Organization",
@@ -994,9 +722,19 @@ def build_home():
         },
         "sameAs": [co["facebook"], co["linkedin"]],
     }
+    # Runs before the first paint: browsers with WebGL and motion allowed get the
+    # scroll scene and everyone else gets the same content as a plain page.
+    live = ("<script>(function(){try{var c=document.createElement('canvas');"
+            "if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&window.IntersectionObserver&&"
+            "(c.getContext('webgl2')))document.documentElement.classList.add('live')}catch(e){}})()</script>\n")
+    scene = ("<script type=\"module\">if(document.documentElement.classList.contains('live'))"
+             "import('%s/station.js%s')</script>" % (BASE, SCENE_V))
     write("index.html", page(
-        "8BTSI Corp. | Broadcast transmission and studio equipment, Philippines",
-        C.HOME["hero_sub"], body, "index.html", "home", ld, preload=preload))
+        C.HOME["title"], C.HOME["sub"], body + scene, "index.html", "home", ld, preload=live))
+
+
+HUB_SUB = C.HOME["pillars_sub"] % {"products": len(PRODUCTS), "pillars": len(tax["pillars"])}
+BRANDS_SUB = "%d manufacturers whose equipment we supply and support in the Philippines." % len(BRANDS)
 
 
 def build_pillars():
@@ -1024,16 +762,16 @@ def build_pillars():
         body = """
 %(crumb)s
 <section class="wrap page-head">
-  <p class="eyebrow">Equipment</p>
   <h1>%(title)s</h1>
   <p class="lede">%(intro)s</p>
   <nav class="jump" aria-label="Categories">%(jump)s</nav>
+  %(photo)s
 </section>
 <div class="slab"><div class="wrap slab-body">%(find)s%(sections)s</div></div>
 %(cta)s
 """ % {
             "crumb": breadcrumb([("Home", "/"), ("Equipment", None), (meta["title"], None)]),
-            "title": e(meta["title"]), "intro": e(meta["intro"]),
+            "title": e(meta["title"]), "intro": e(meta["intro"]), "photo": head_photo(PILLAR_PHOTO.get(slug)),
             "jump": jump, "find": search_box("page"),
             "sections": "".join(sections), "cta": cta_band(),
         }
@@ -1041,32 +779,25 @@ def build_pillars():
             "%s | 8BTSI Corp." % meta["title"], meta["meta"], body,
             "equipment/%s/index.html" % slug, "equipment"))
 
-    # equipment index redirects into the first pillar via a simple hub page
-    cards = "".join("""
-<a class="pillar r"%s href="/equipment/%s/">
-  <span class="pillar-n">%02d</span>
-  <h3>%s</h3>
-  <p>%s</p>
-  <span class="pillar-count">%d products</span>
-  <span class="pillar-go">%s</span>
-</a>""" % ('' if i == 0 else ' data-d="%d"' % min(i, 5), s, i + 1,
-           e(d["title"]), e(C.PILLARS[s]["card"]),
-           len({x for c in d["categories"] for x in tax["categories"].get(c, [])}), ARROW)
-        for i, (s, d) in enumerate(tax["pillars"].items()))
+    cards = "".join("""<li><a href="/equipment/%s/">
+  <img src="%s" alt="" width="96" height="72" loading="lazy">
+  <span><b>%s</b><small>%s</small></span><i>%d</i></a></li>"""
+        % (s, e(product_image(home.PILLAR_PICK[s])), e(d["title"]), e(C.PILLARS[s]["card"]),
+           len({x for c in d["categories"] for x in tax["categories"].get(c, [])}))
+        for s, d in tax["pillars"].items())
     body = """
 %s
 <section class="wrap page-head">
-  <p class="eyebrow">Equipment</p>
   <h1>All equipment</h1>
   <p class="lede">%s</p>
 </section>
 <div class="slab"><div class="wrap slab-body">%s</div></div>
-<div class="wrap slab-body"><div class="pillars">%s</div></div>
+<div class="wrap slab-body"><ul class="group-list hub">%s</ul></div>
 %s""" % (breadcrumb([("Home", "/"), ("Equipment", None)]),
-         e(C.HOME["pillars_sub"]), search_box("all"), cards, cta_band())
+         e(HUB_SUB), search_box("all"), cards, cta_band())
     write("equipment/index.html", page(
         "Equipment | 8BTSI Corp.",
-        "Transmission, playout, studio audio and IP codec equipment supplied in the Philippines by 8BTSI Corp.",
+        "Transmission, playout, studio audio, IP codec, monitoring and acoustic equipment supplied in the Philippines by 8BTSI Corp.",
         body, "equipment/index.html", "equipment"))
 
 
@@ -1077,22 +808,21 @@ def build_brands():
   %s
   <h3>%s</h3>
   <p class="brand-line">%s</p>
-  <p class="brand-meta">%d products</p>
+  %s
 </a>""" % (b, brand_mark(b, BRANDS[b]["name"]), e(BRANDS[b]["name"]), e(BRANDS[b]["line"]),
-           len([s for s in tax["brands"].get(b, []) if s in PRODUCTS])) for b in order)
+           ('<p class="brand-meta">%d products</p>' % len(tax["brands"][b])) if tax["brands"].get(b) else "") for b in order)
 
     body = """
 %s
 <section class="wrap page-head">
-  <p class="eyebrow">Brands</p>
   <h1>Brands we represent</h1>
   <p class="lede">%s</p>
 </section>
 <div class="wrap slab-body"><div class="brand-grid r">%s</div></div>
-%s""" % (breadcrumb([("Home", "/"), ("Brands", None)]), e(C.HOME["brands_sub"]),
+%s""" % (breadcrumb([("Home", "/"), ("Brands", None)]), e(BRANDS_SUB),
          cards, cta_band())
     write("brands/index.html", page(
-        "Brands | 8BTSI Corp.", C.HOME["brands_sub"], body, "brands/index.html", "brands"))
+        "Brands | 8BTSI Corp.", BRANDS_SUB, body, "brands/index.html", "brands"))
 
     for b in order:
         meta = BRANDS[b]
@@ -1101,7 +831,6 @@ def build_brands():
 %(crumb)s
 <section class="wrap page-head">
   %(mark)s
-  <p class="eyebrow">%(line)s</p>
   <h1>%(name)s</h1>
   <p class="lede">%(blurb)s</p>
 </section>
@@ -1237,9 +966,9 @@ def build_static_pages():
     body = """
 %s
 <section class="wrap page-head">
-  <p class="eyebrow">Company</p>
   <h1>%s</h1>
   <p class="lede">%s</p>
+  <div class="head-hex" aria-hidden="true"><img src="/assets/photos/engineers.webp" alt="" width="900" height="900"></div>
 </section>
 <div class="slab"><div class="wrap slab-body">
   <div class="narrow prose r">%s</div>
@@ -1247,7 +976,7 @@ def build_static_pages():
   %s
 </div></div>
 %s""" % (breadcrumb([("Home", "/"), ("Company", None)]), e(cp["h1"]), e(cp["lead"]),
-         "".join("<p>%s</p>" % e(x) for x in cp["body"]), stats,
+         "".join("<p>%s</p>" % e(fill(x)) for x in cp["body"]), stats,
          company_quotes(), cta_band())
     write("company/index.html", page(
         "Our company | 8BTSI Corp.",
@@ -1255,24 +984,26 @@ def build_static_pages():
         body, "company/index.html", "company"))
 
     services = "".join("""
-<div class="svc svc-lg r" data-d="%d">
-  <span class="svc-n">%02d</span>
-  <h2>%s</h2>
-  <p>%s</p>
-</div>""" % (i + 1, i + 1, e(s["title"]), e(s["body"])) for i, s in enumerate(C.SERVICES))
+<section class="svc-full" id="%s">
+  <img src="/assets/photos/%s.webp" alt="%s" width="900" height="900" loading="lazy">
+  <div>
+    <h2>%s</h2>
+    <p>%s</p>
+    <ul>%s</ul>
+  </div>
+</section>""" % (e(x["id"]), e(x["photo"]), e(x["alt"]), e(x["title"]), e(x["body"]),
+                 "".join("<li>%s</li>" % e(q) for q in x["points"])) for x in C.SERVICES)
     body = """
 %s
 <section class="wrap page-head">
-  <p class="eyebrow">Services</p>
-  <h1>%s</h1>
-  <p class="lede">%s</p>
+  <h1>Services</h1>
+  <p class="lede">Planning, installation, permits and support for radio and TV stations in the Philippines.</p>
 </section>
-<div class="slab"><div class="wrap slab-body"><div class="svc-grid">%s</div></div></div>
-%s""" % (breadcrumb([("Home", "/"), ("Services", None)]), e(C.HOME["services_h2"]),
-         e(C.HOME["services_sub"]), services, cta_band())
+<div class="slab"><div class="wrap slab-body svc-all">%s</div></div>
+%s""" % (breadcrumb([("Home", "/"), ("Services", None)]), services, cta_band())
     write("services/index.html", page(
         "Services | 8BTSI Corp.",
-        "Project management, engineering services, installation and wiring, and product training for Philippine broadcast stations.",
+        "Antenna engineering, system design, studio design, 24/7 emergency service, permits and after sales support for Philippine broadcast stations.",
         body, "services/index.html", "services"))
 
     co = C.COMPANY
@@ -1280,7 +1011,6 @@ def build_static_pages():
     body = """
 %(crumb)s
 <section class="wrap page-head">
-  <p class="eyebrow">Contact</p>
   <h1>%(h1)s</h1>
   <p class="lede">%(lead)s</p>
 </section>
@@ -1321,7 +1051,7 @@ def build_static_pages():
     }
     write("contact/index.html", page(
         "Contact us | 8BTSI Corp.",
-        "Office in Pasig City, Metro Manila. Call 02 275 4035 or send a quote request to 8BTSI Corp.",
+        "Office in Pasig City, Metro Manila. Call %s or email 8BTSI Corp for a quote." % C.COMPANY["phone_display"],
         body, "contact/index.html", "contact"))
 
     if FORMS:
@@ -1356,8 +1086,8 @@ def build_meta_files():
         sm.append("  <url><loc>%s%s</loc></url>" % (SITE_URL, u))
     sm.append("</urlset>")
     write("favicon.svg", """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<rect width="64" height="64" rx="10" fill="#113C93"/>
-<text x="32" y="45" font-family="Montserrat,Arial,sans-serif" font-size="38" font-weight="700"
+<rect width="64" height="64" rx="10" fill="#0b1738"/>
+<text x="32" y="45" font-family="Archivo,Arial,sans-serif" font-size="38" font-weight="700"
  fill="#ffffff" text-anchor="middle">8</text></svg>""")
 
     build_search_index()
@@ -1420,13 +1150,19 @@ def build_meta_files():
 
 /site.js
   Cache-Control: public, max-age=31536000, immutable
+
+/station.js
+  Cache-Control: public, max-age=31536000, immutable
 """)
 
 
 def copy_assets():
-    for name in ("style.css", "site.js"):
+    for name in ("style.css", "site.js", "station.js"):
         src = os.path.join(ROOT, "src", name)
-        if os.path.exists(src):
+        if name.endswith(".css"):
+            with open(src, encoding="utf-8") as f:
+                write(name, rebase(f.read()))
+        elif os.path.exists(src):
             shutil.copy(src, os.path.join(DIST, name))
     if os.path.isdir(ASSETS_SRC):
         dest = os.path.join(DIST, "assets")

@@ -1,0 +1,6 @@
+{
+  "name": "VideoFlow",
+  "line": "Live video over IP networks",
+  "blurb": "VideoFlow carries broadcast video over any IP network, including the public internet. It adapts the bitrate as the line changes and runs in the cloud or on site.",
+  "logo": ""
+}

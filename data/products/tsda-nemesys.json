@@ -1,0 +1,10 @@
+{
+  "title": "TSDA Nemesys Remote Management Software",
+  "brand": "tsda",
+  "categories": [
+    "remote-monitoring"
+  ],
+  "photo": "",
+  "excerpt": "Shows the state of equipment at every site and controls it from anywhere.",
+  "body": "Alarms arrive by email, SMS or API. Maps and dashboards show each site, and past readings can be compared with live ones."
+}

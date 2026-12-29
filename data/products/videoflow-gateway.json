@@ -1,0 +1,10 @@
+{
+  "title": "VideoFlow Video Gateway",
+  "brand": "videoflow",
+  "categories": [
+    "video-codecs"
+  ],
+  "photo": "",
+  "excerpt": "Rack-mount gateway that sends live video over any IP network.",
+  "body": "The bitrate adapts as the line changes and lost data is recovered, so a station can use the public internet in place of a leased line."
+}

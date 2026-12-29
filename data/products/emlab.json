@@ -1,0 +1,10 @@
+{
+  "title": "Aldena EMLAB Antenna Software",
+  "brand": "aldena",
+  "categories": [
+    "antenna-software"
+  ],
+  "photo": "",
+  "excerpt": "Software for designing antenna systems, planning coverage and checking environmental impact.",
+  "body": "EMLAB shows radiation patterns in 3D and maps coverage over terrain.\n\nThere are four versions. Base has the core calculation and antenna design tools. Evolution adds features for system planning. Coverage adds population coverage and network analysis. Multi-Coverage plans several networks and services together."
+}

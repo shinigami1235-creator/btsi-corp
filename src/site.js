@@ -3,10 +3,19 @@
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* --- header state ----------------------------------------------------- */
-  var head = document.querySelector(".site-head");
-  function headState() { if (head) head.classList.toggle("stuck", window.scrollY > 40); }
+  /* --- header: hides on the way down, returns on the way up ------------- */
+  var head = document.querySelector(".site-head"), lastY = window.scrollY;
+  function headState() {
+    if (!head) return;
+    var y = window.scrollY, d = y - lastY;
+    head.classList.toggle("stuck", y > 40);
+    if (y < 80) head.classList.remove("away");
+    else if (d > 6) head.classList.add("away");
+    else if (d < -6) head.classList.remove("away");
+    if (Math.abs(d) > 6 || y < 80) lastY = y;
+  }
   headState();
+  window.addEventListener("scroll", headState, { passive: true });
 
   /* --- mobile menu ------------------------------------------------------ */
   var burger = document.querySelector(".burger");
@@ -52,137 +61,6 @@
     if (burger) burger.setAttribute("aria-expanded", "false");
   });
 
-  /* --- hero slider and parallax ----------------------------------------- */
-  var bg = document.querySelector(".hero-bg");
-  var slides = bg ? [].slice.call(bg.querySelectorAll(".slide")) : [];
-
-  /* Photographs past the first carry their source in data-src, so the first
-     paint pays for one rather than three. */
-  function hydrate(el) {
-    if (!el) return;
-    var imgs = el.matches && el.matches("img[data-src]")
-      ? [el] : [].slice.call(el.querySelectorAll("img[data-src]"));
-    imgs.forEach(function (im) {
-      if (im.dataset.srcset) im.srcset = im.dataset.srcset;
-      im.src = im.dataset.src;
-      im.removeAttribute("data-src");
-      im.removeAttribute("data-srcset");
-    });
-  }
-
-  /* The hero slides come in once the page has finished loading. */
-  function hydrateHero() { slides.forEach(hydrate); }
-  if (document.readyState === "complete") setTimeout(hydrateHero, 200);
-  else window.addEventListener("load", function () { setTimeout(hydrateHero, 200); });
-
-  /* The gallery waits until it is nearly on screen. */
-  var gal = document.querySelector(".gal");
-  if (gal) {
-    if (!("IntersectionObserver" in window)) {
-      window.addEventListener("load", function () { hydrate(gal); });
-    } else {
-      var gio = new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting) return;
-        gio.disconnect();
-        hydrate(gal);
-      }, { rootMargin: "300px 0px" });
-      gio.observe(gal);
-    }
-  }
-  var dotsBox = document.querySelector(".hero-dots");
-  var hi = 0, heroTimer = null, HERO_MS = 7000;
-
-  if (slides.length > 1 && dotsBox) {
-    slides.forEach(function (s, n) {
-      var b = document.createElement("button");
-      b.className = "dot" + (n === 0 ? " on" : "");
-      b.type = "button";
-      b.setAttribute("aria-label", "Slide " + (n + 1));
-      b.innerHTML = "<span></span>";
-      b.addEventListener("click", function () { heroGo(n); });
-      dotsBox.appendChild(b);
-    });
-  }
-  var heroDots = dotsBox ? [].slice.call(dotsBox.children) : [];
-
-  function heroGo(n) {
-    if (!slides.length) return;
-    hi = (n + slides.length) % slides.length;
-    hydrate(slides[hi]);
-    hydrate(slides[(hi + 1) % slides.length]);
-    slides.forEach(function (s, k) { s.classList.toggle("on", k === hi); });
-    heroDots.forEach(function (d, k) {
-      d.classList.remove("on");
-      if (k === hi) { void d.offsetWidth; d.classList.add("on"); }
-    });
-    heroRestart();
-  }
-  function heroRestart() {
-    if (reduce || slides.length < 2) return;
-    clearInterval(heroTimer);
-    heroTimer = setInterval(function () { heroGo(hi + 1); }, HERO_MS);
-  }
-  heroRestart();
-
-  var px = 0, py = 0, sy = 0, raf = null;
-  function applyParallax() {
-    slides.forEach(function (s) {
-      var im = s.querySelector("img");
-      if (im) im.style.transform = "translate3d(" + px + "px," + (sy * 0.2 + py) + "px,0) scale(1.12)";
-    });
-    raf = null;
-  }
-  function queueParallax() { if (!raf && !reduce && slides.length) raf = requestAnimationFrame(applyParallax); }
-
-  window.addEventListener("scroll", function () {
-    headState();
-    sy = Math.min(window.scrollY, window.innerHeight);
-    queueParallax();
-  }, { passive: true });
-
-  window.addEventListener("pointermove", function (ev) {
-    if (window.scrollY > window.innerHeight || window.innerWidth < 1080) return;
-    px = (ev.clientX / window.innerWidth - 0.5) * -26;
-    py = (ev.clientY / window.innerHeight - 0.5) * -16;
-    queueParallax();
-  }, { passive: true });
-
-  /* --- ticker ----------------------------------------------------------- */
-  var track = document.querySelector(".tick-track");
-  if (track && !reduce) track.innerHTML += track.innerHTML;
-
-  /* --- gallery slider --------------------------------------------------- */
-  var view = document.querySelector(".gal-view");
-  if (view) {
-    var count = view.children.length;
-    var gi = 0, gTimer = null;
-    var gn = document.querySelector(".gal-i b");
-    var gbar = document.querySelector(".gal-bar b");
-    var gnext = document.querySelector(".gal-next");
-    var gprev = document.querySelector(".gal-prev");
-
-    var galGo = function (n) {
-      gi = (n + count) % count;
-      view.style.transform = "translateX(" + (-gi * 100) + "%)";
-      if (gn) gn.textContent = (gi + 1 < 10 ? "0" : "") + (gi + 1);
-      if (gbar) gbar.style.transform = "scaleX(" + ((gi + 1) / count) + ")";
-      if (!reduce) {
-        clearInterval(gTimer);
-        gTimer = setInterval(function () { galGo(gi + 1); }, 6500);
-      }
-    };
-    if (gnext) gnext.addEventListener("click", function () { galGo(gi + 1); });
-    if (gprev) gprev.addEventListener("click", function () { galGo(gi - 1); });
-    galGo(0);
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) clearInterval(gTimer); else galGo(gi);
-    });
-  }
-
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) clearInterval(heroTimer); else heroRestart();
-  });
-
   /* --- scroll reveal ---------------------------------------------------- */
   var reveal = document.querySelectorAll(".r");
   if (reveal.length) {
@@ -200,25 +78,97 @@
     }
   }
 
-  /* --- testimonials ----------------------------------------------------- */
-  var quotes = [].slice.call(document.querySelectorAll(".quote"));
-  var qdots = [].slice.call(document.querySelectorAll(".q-dot"));
-  if (quotes.length > 1) {
-    var qi = 0, qTimer = null;
-    var qGo = function (n) {
-      qi = (n + quotes.length) % quotes.length;
-      quotes.forEach(function (q, k) { q.classList.toggle("on", k === qi); });
-      qdots.forEach(function (d, k) { d.classList.toggle("on", k === qi); });
-      if (!reduce) {
-        clearInterval(qTimer);
-        qTimer = setInterval(function () { qGo(qi + 1); }, 9000);
-      }
+  /* --- brand honeycomb -------------------------------------------------- */
+  var comb = document.querySelector(".comb"), info = document.querySelector(".comb-info");
+  if (comb && info) {
+    var facts = JSON.parse(document.getElementById("brand-facts").textContent);
+    var pickBrand = function (a) {
+      var k = a.dataset.b, f = facts[k], im = info.querySelector("img"), l = info.querySelector("a");
+      if (!f || a.classList.contains("on")) return;
+      var old = comb.querySelector(".hex.on"); if (old) old.classList.remove("on");
+      a.classList.add("on");
+      im.style.visibility = f[3] ? "" : "hidden";
+      if (f[3]) { im.src = f[3]; im.alt = f[4]; }
+      info.querySelector("h3").textContent = f[0];
+      info.querySelector("p").textContent = f[1];
+      l.href = a.href; l.textContent = "View " + f[0] + (f[2] ? " products" : "");
     };
-    qdots.forEach(function (d, k) { d.addEventListener("click", function () { qGo(k); }); });
-    qGo(0);
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) clearInterval(qTimer); else qGo(qi);
+    ["pointerover", "focusin"].forEach(function (ev) {
+      comb.addEventListener(ev, function (x) { var a = x.target.closest(".hex"); if (a && x.pointerType !== "touch") pickBrand(a); });
     });
+    var start = comb.querySelector('[data-b="telos"]'); if (start) start.classList.add("on");
+  }
+
+  /* --- equipment groups ------------------------------------------------- */
+  var groups = [].slice.call(document.querySelectorAll(".groups-row .group-list a")), gp = document.querySelectorAll(".group-pics img");
+  groups.forEach(function (a, i) {
+    var go = function () { groups.forEach(function (b, k) { b.classList.toggle("on", k === i); if (gp[k]) gp[k].classList.toggle("on", k === i); }); };
+    a.addEventListener("pointerenter", go); a.addEventListener("focus", go);
+  });
+
+  /* --- services: the photograph follows the text ------------------------- */
+  var srv = [].slice.call(document.querySelectorAll(".srv")), sp = [].slice.call(document.querySelectorAll(".srv-pics img")), sNow = 0;
+  if (srv.length && "IntersectionObserver" in window) {
+    var sio = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        var n = +en.target.dataset.n; if (!en.isIntersecting || n === sNow) return;
+        sp.forEach(function (im, k) { im.classList.toggle("was", k === sNow); im.classList.toggle("on", k === n); }); sNow = n;
+      });
+    }, { rootMargin: "-48% 0px -48% 0px" });
+    srv.forEach(function (el) { sio.observe(el); });
+  }
+
+  /* --- customers -------------------------------------------------------- */
+  var who = [].slice.call(document.querySelectorAll(".say-who button")), says = document.querySelectorAll(".say");
+  var pickSay = function (i) {
+    who.forEach(function (b, k) { b.setAttribute("aria-selected", k === i ? "true" : "false"); b.tabIndex = k === i ? 0 : -1; says[k].classList.toggle("on", k === i); });
+  };
+  who.forEach(function (b, i) {
+    b.addEventListener("click", function () { pickSay(i); });
+    b.addEventListener("keydown", function (ev) {
+      var d = /Down|Right/.test(ev.key) ? 1 : /Up|Left/.test(ev.key) ? -1 : 0; if (!d || !/^Arrow/.test(ev.key)) return;
+      ev.preventDefault(); var n = (i + d + who.length) % who.length; pickSay(n); who[n].focus();
+    });
+  });
+  if (who.length) pickSay(0);
+
+  /* --- emergency: the signal drops out and comes back with the scroll ---- */
+  var storm = document.querySelector(".storm");
+  if (storm) {
+    var cv = storm.querySelector("canvas"), x = cv.getContext("2d"), st = [].slice.call(storm.querySelectorAll(".storm-steps li"));
+    var w = 0, h = 0, dpr = 1, seen = false, p = 0, sT = 0, live = document.documentElement.classList.contains("live");
+    var size = function () { dpr = Math.min(window.devicePixelRatio || 1, 1.5); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); if (!live) paint(0); };
+    var sm = function (a, b, v) { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+    var paint = function (t) {
+      var out = live ? sm(.1, .2, p) * (1 - sm(.74, .9, p)) : 0, mid = h * (w < 800 ? .56 : .55), amp = Math.min(h * (w < 800 ? .085 : .15), 130);
+      x.clearRect(0, 0, w, h);
+      if (out > .01) {
+        x.strokeStyle = "rgba(147,165,207," + (.2 * out).toFixed(3) + ")"; x.lineWidth = 1; x.beginPath();
+        for (var i = 0; i < w / 7; i++) { var sp2 = 900 + (i * 37 % 500), rx = (i * 97.3 % (w + 200)), ry = ((t * sp2 + i * 211) % (h + 80)) - 60; x.moveTo(rx - ry * .16, ry); x.lineTo(rx - ry * .16 - 4, ry + 26); }
+        x.stroke();
+      }
+      /* the live signal comes in from the left again once the station is restored */
+      var head2 = live && p > .7 ? sm(.74, .92, p) * (w + 60) : 0, cut = live && p < .5 ? sm(.08, .2, p) * (w + 60) : 0;
+      x.fillStyle = "#93a5cf";
+      for (var k = 0, n = Math.ceil(w / 9); k < n; k++) {
+        var px = k * 9 + 3, on = p < .5 ? px > cut : px < head2; if (!live) on = true;
+        var a = on ? Math.abs(.5 * Math.sin(k * .31 - t * 3.1) + .3 * Math.sin(k * .83 + t * 5.3) + .28 * Math.sin(k * 1.7 - t * 2.1)) * (.55 + .45 * Math.sin(k * .061 + t * .7)) * amp + 3 : 1;
+        x.globalAlpha = on ? .85 : .5; x.fillRect(px, mid - a, on ? 4 : 9, a * 2);
+      }
+      x.globalAlpha = 1;
+    };
+    var loop = function (now) {
+      if (!seen || document.hidden) { sT = 0; return; }
+      sT = now; var r = storm.getBoundingClientRect(); p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight)));
+      storm.classList.toggle("off", p > .16 && p < .82);
+      st.forEach(function (li, i) { li.classList.toggle("on", p > .24 + i * .2); });
+      paint(now / 1000); requestAnimationFrame(loop);
+    };
+    size(); window.addEventListener("resize", size);
+    if (live) {
+      new IntersectionObserver(function (es) { seen = es[0].isIntersecting; if (seen && !sT) requestAnimationFrame(loop); }).observe(storm);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden && seen) requestAnimationFrame(loop); });
+    }
   }
 
   /* --- find ------------------------------------------------------------- */
@@ -335,23 +285,4 @@
     });
   }
 
-  /* --- counters --------------------------------------------------------- */
-  var counters = document.querySelectorAll("[data-count]");
-  if (counters.length && "IntersectionObserver" in window) {
-    var nio = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        nio.unobserve(en.target);
-        var el = en.target, end = parseInt(el.dataset.count, 10);
-        if (reduce || isNaN(end)) { el.textContent = el.dataset.count; return; }
-        var t0 = performance.now();
-        (function step(now) {
-          var p = Math.min((now - t0) / 1300, 1);
-          el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
-          if (p < 1) requestAnimationFrame(step);
-        })(t0);
-      });
-    }, { threshold: 0.6 });
-    counters.forEach(function (el) { nio.observe(el); });
-  }
 })();
