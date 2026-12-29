@@ -55,8 +55,10 @@ def cut(b, slug):
         return None
     with open(p, "rb") as f:
         h = f.read(30)
+    if h[12:16] == b"VP8 ":      # a cut-out with no transparent pixels has the plain header
+        return ("/assets/cut/%s.webp" % slug, int.from_bytes(h[26:28], "little") & 0x3FFF, int.from_bytes(h[28:30], "little") & 0x3FFF)
     if h[12:16] != b"VP8X":
-        return None
+        raise ValueError("cannot read the size of " + p)
     return ("/assets/cut/%s.webp" % slug, 1 + int.from_bytes(h[24:27], "little"), 1 + int.from_bytes(h[27:30], "little"))
 
 
