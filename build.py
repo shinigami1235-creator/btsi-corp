@@ -19,7 +19,9 @@ import urllib.parse
 
 import content as C
 import home
+import show
 
+ME = sys.modules[__name__]
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist")
 ASSETS_SRC = os.path.join(ROOT, "assets")
@@ -461,6 +463,7 @@ def page(title, desc, body, path, active="", jsonld=None, og_type="website", pre
 <link rel="icon" href="/assets/site/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/assets/site/icon-180.png">
 <link rel="shortcut icon" href="/assets/site/favicon.ico">
+<script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches)document.documentElement.classList.add("moves")</script>
 %(preload)s%(ld)s
 </head>
 <body class="%(cls)s">
@@ -483,39 +486,6 @@ def page(title, desc, body, path, active="", jsonld=None, og_type="website", pre
 
 
 # ------------------------------------------------------------- components
-def product_card(slug):
-    p = PRODUCTS[slug]
-    b = BRAND_OF.get(slug)
-    img = product_image(slug)
-    if img:
-        media = '<img src="%s" alt="%s" loading="lazy" width="480" height="360">' % (e(img), e(p["title"]))
-    else:
-        media = ('<img class="ph-mark" src="/assets/site/logo-mark.png" alt="" '
-                 'width="160" height="160" loading="lazy">'
-                 '<span class="ph-text">%s</span>' % e(C.UI["image_pending"]))
-    line = p["excerpt"].split(".")[0].strip()
-    if len(line) > 96:
-        line = line[:93].rsplit(" ", 1)[0] + "..."
-    haystack = " ".join([p["title"], brand_name(b) if b else ""]
-                        + [slug_title(c) for c in CATS_OF.get(slug, [])]).lower()
-    return """<a class="card" href="/products/%s/" data-find="%s">
-  <span class="card-media%s">%s</span>
-  <span class="card-body">
-    %s
-    <span class="card-title">%s</span>
-    <span class="card-line">%s</span>
-  </span>
-</a>""" % (
-        e(slug), e(haystack), "" if img else " is-placeholder", media,
-        ('<span class="chip">%s</span>' % e(brand_name(b))) if b else "",
-        e(p["title"]), e(line),
-    )
-
-
-def grid(slugs, cls="grid"):
-    return '<div class="%s">%s</div>' % (cls, "".join(product_card(s) for s in slugs))
-
-
 def breadcrumb(items):
     parts = []
     for i, (label, href) in enumerate(items):
@@ -688,6 +658,8 @@ def build_search_index():
             "b": brand_name(b) if b else "",
             "c": cats,
             "l": line,
+            "k": show.kind(ME, slug),
+            "i": (show.cut(ME, slug) or [product_image(slug) or "/assets/site/logo-mark.png"])[0][1:],
         })
     rows.sort(key=lambda r: r["t"].lower())
     write("search.json", json.dumps(rows, separators=(",", ":")))
@@ -747,14 +719,8 @@ def build_pillars():
             if not slugs:
                 continue
             seen.update(slugs)
-            sections.append("""
-<section class="cat-block" id="%s">
-  <div class="cat-head">
-    <h2>%s</h2>
-    <span class="count">%d</span>
-  </div>
-  %s
-</section>""" % (e(cat), e(slug_title(cat)), len(slugs), grid(slugs)))
+            head = '<div class="cat-head"><h2>%s</h2><span class="count">%d</span></div>' % (e(slug_title(cat)), len(slugs))
+            sections.append('<section class="cat-block" id="%s">%s</section>' % (e(cat), show.listing(ME, slugs, head)))
 
         jump = "".join('<a href="#%s">%s</a>' % (e(c), e(slug_title(c)))
                        for c in d["categories"] if tax["categories"].get(c))
@@ -767,7 +733,7 @@ def build_pillars():
   <nav class="jump" aria-label="Categories">%(jump)s</nav>
   %(photo)s
 </section>
-<div class="slab"><div class="wrap slab-body">%(find)s%(sections)s</div></div>
+<div class="wrap find-row">%(find)s</div>%(sections)s
 %(cta)s
 """ % {
             "crumb": breadcrumb([("Home", "/"), ("Equipment", None), (meta["title"], None)]),
@@ -779,20 +745,18 @@ def build_pillars():
             "%s | 8BTSI Corp." % meta["title"], meta["meta"], body,
             "equipment/%s/index.html" % slug, "equipment"))
 
-    cards = "".join("""<li><a href="/equipment/%s/">
-  <img src="%s" alt="" width="96" height="72" loading="lazy">
-  <span><b>%s</b><small>%s</small></span><i>%d</i></a></li>"""
-        % (s, e(product_image(home.PILLAR_PICK[s])), e(d["title"]), e(C.PILLARS[s]["card"]),
-           len({x for c in d["categories"] for x in tax["categories"].get(c, [])}))
-        for s, d in tax["pillars"].items())
+    cards = "".join("""<a class="card%s" href="/equipment/%s/"><span class="card-media stage">%s</span>
+  <span class="card-body"><span class="card-title">%s</span><span class="card-line">%s</span></span></a>"""
+        % ({0: " big"}.get(i, " wide" if i in (3, 6) else ""), s, show.shot(ME, home.PILLAR_PICK[s], alt=""), e(d["title"]), e(C.PILLARS[s]["card"]))
+        for i, (s, d) in enumerate(tax["pillars"].items()))
     body = """
 %s
 <section class="wrap page-head">
   <h1>All equipment</h1>
   <p class="lede">%s</p>
 </section>
-<div class="slab"><div class="wrap slab-body">%s</div></div>
-<div class="wrap slab-body"><ul class="group-list hub">%s</ul></div>
+<div class="wrap find-row">%s</div>
+<div class="wrap tiles"><div class="grid hub">%s</div></div>
 %s""" % (breadcrumb([("Home", "/"), ("Equipment", None)]),
          e(HUB_SUB), search_box("all"), cards, cta_band())
     write("equipment/index.html", page(
@@ -834,18 +798,16 @@ def build_brands():
   <h1>%(name)s</h1>
   <p class="lede">%(blurb)s</p>
 </section>
-<div class="slab"><div class="wrap slab-body">
-  <div class="cat-head"><h2>%(products_in)s %(name)s</h2><span class="count">%(n)d</span></div>
-  %(find)s
-  %(grid)s
-</div></div>
+%(find)s
+<div class="cat-block">%(list)s</div>
 %(cta)s""" % {
             "crumb": breadcrumb([("Home", "/"), ("Brands", "/brands/"), (meta["name"], None)]),
             "line": e(meta["line"]), "mark": brand_mark(b, meta["name"]),
             "name": e(meta["name"]), "blurb": e(meta["blurb"]),
-            "products_in": e(C.UI["products_in"]), "n": len(slugs),
-            "find": search_box("page") if len(slugs) > 6 else "",
-            "grid": grid(slugs), "cta": cta_band(),
+            "find": '<div class="wrap find-row">%s</div>' % search_box("page") if len(slugs) > 6 else "",
+            "list": show.listing(ME, slugs, '<div class="cat-head"><h2>%s %s</h2><span class="count">%d</span></div>'
+                                 % (e(C.UI["products_in"]), e(meta["name"]), len(slugs))) if slugs else "",
+            "cta": cta_band(),
         }
         write("brands/%s/index.html" % b, page(
             "%s | 8BTSI Corp." % meta["name"],
@@ -859,41 +821,6 @@ def build_products():
         b = BRAND_OF.get(slug)
         cats = CATS_OF.get(slug, [])
         pillar = next((PILLAR_OF_CAT[c] for c in cats if c in PILLAR_OF_CAT), None)
-        paras, features, faq = clean_body(p["body"], p["title"], p["excerpt"])
-
-        img = product_image(slug)
-        if img:
-            media = '<img src="%s" alt="%s" width="900" height="675">' % (e(img), e(p["title"]))
-            media_cls = ""
-        else:
-            media = ('<div class="ph-big">'
-                     '<img class="ph-mark" src="/assets/site/logo-mark.png" alt="" '
-                     'width="160" height="160">'
-                     '<span class="ph-text">%s</span></div>' % e(C.UI["image_pending"]))
-            media_cls = " is-placeholder"
-
-        feat_html = ""
-        if features:
-            feat_html = '<h2>%s</h2><ul class="features">%s</ul>' % (
-                e(C.UI["spec_heading"]),
-                "".join("<li>%s</li>" % e(f) for f in features))
-
-        faq_html = ""
-        if faq:
-            faq_html = '<h2>%s</h2><ul class="faqs">%s</ul>' % (
-                e(C.UI["faq_heading"]), "".join("<li>%s</li>" % e(f) for f in faq))
-
-        body_html = "".join("<p>%s</p>" % e(x) for x in paras)
-
-        siblings = [s for s in (tax["brands"].get(b) or []) if s in PRODUCTS and s != slug][:4]
-        related = ""
-        if siblings:
-            related = """
-<div class="slab"><section class="wrap slab-body">
-  <div class="cat-head"><h2>%s %s</h2></div>
-  %s
-</section></div>""" % (e(C.UI["related"]), e(brand_name(b)), grid(siblings))
-
         cat_links = " ".join(
             '<a class="tag" href="/equipment/%s/#%s">%s</a>'
             % (e(PILLAR_OF_CAT.get(c, "")), e(c), e(slug_title(c)))
@@ -904,48 +831,14 @@ def build_products():
             crumb.append((tax["pillars"][pillar]["title"], "/equipment/%s/" % pillar))
         crumb.append((p["title"], None))
 
-        body = """
-%(crumb)s
-<article class="wrap product">
-  <div class="product-media%(media_cls)s">%(media)s</div>
-  <div class="product-main">
-    %(chip)s
-    <h1>%(title)s</h1>
-    <p class="lede">%(excerpt)s</p>
-    <div class="tags">%(tags)s</div>
-    <a class="btn" href="#quote">%(quote)s</a>
-  </div>
-</article>
-<div class="slab"><div class="wrap slab-body narrow">
-  <div class="prose">
-    %(body)s
-    %(features)s
-    %(faq)s
-  </div>
-</div></div>
-<section class="section slab slab-alt" id="quote">
+        quote = """<section class="section slab-alt" id="quote">
   <div class="wrap form-wrap">
-    <div class="form-intro">
-      <h2>%(qh)s</h2>
-      <p>%(qi)s</p>
-      %(note)s
-    </div>
-    %(form)s
+    <div class="form-intro"><h2>%s</h2><p>%s</p>%s</div>
+    %s
   </div>
-</section>
-%(related)s
-""" % {
-            "crumb": breadcrumb(crumb), "media": media, "media_cls": media_cls,
-            "chip": ('<a class="chip chip-link" href="/brands/%s/">%s</a>' % (e(b), e(brand_name(b)))) if b else "",
-            "title": e(p["title"]), "excerpt": e(p["excerpt"]),
-            "tags": cat_links, "quote": e(C.UI["quote_button"]),
-            "body": body_html, "features": feat_html, "faq": faq_html,
-            "qh": e(C.UI["quote_heading"]),
-            "qi": e(C.UI["quote_intro"] if FORMS else C.UI["quote_intro_direct"]),
-            "note": ('<p class="muted">%s</p>' % e(C.CONTACT_PAGE["form_note"])) if FORMS else "",
-            "form": quote_section(p["title"]),
-            "related": related,
-        }
+</section>""" % (e(C.UI["quote_heading"]), e(C.UI["quote_intro"] if FORMS else C.UI["quote_intro_direct"]),
+                 ('<p class="muted">%s</p>' % e(C.CONTACT_PAGE["form_note"])) if FORMS else "", quote_section(p["title"]))
+        body = show.product_body(ME, slug, breadcrumb(crumb), cat_links, quote)
 
         desc = p["excerpt"][:155].rsplit(" ", 1)[0]
         ld = {

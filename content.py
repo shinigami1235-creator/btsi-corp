@@ -144,8 +144,7 @@ PILLARS = {
         "card": "Television transmitters, exciters, headend and loudness control.",
         "intro": (
             "Digital and analogue television transmission with Anywave and "
-            "Itelco transmitters, Tecsys headend equipment for "
-            "receiving, converting and remultiplexing feeds, Linear Acoustic and "
+            "Teko transmitters, EiTV encoders, Linear Acoustic and "
             "Junger processors for loudness, and Aldena and PSI antennas for Band I, "
             "Band III and UHF."
         ),
@@ -215,7 +214,7 @@ PILLARS = {
         "title": "Acoustics",
         "card": "Wall panels and soundproof booths for studios and offices.",
         "intro": (
-            "Sunwood and Vicoustic panels treat the walls and ceiling of a studio. "
+            "Sunwood panels treat the walls and ceiling of a studio. "
             "Sunwood booths give one person or a small meeting a quiet room without "
             "building one."
         ),
@@ -359,6 +358,9 @@ UI = {
     "related": "More from",
     "spec_heading": "Features",
     "faq_heading": "Manufacturer FAQ",
+    "details_heading": "Details",
+    "read_more": "Read more",
+    "path_heading": "Where it sits in the station",
     "image_pending": "Photograph to follow",
     "notfound_h1": "Page not found",
     "notfound_body": "Use the equipment menu to find the product.",

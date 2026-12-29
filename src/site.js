@@ -171,6 +171,51 @@
     }
   }
 
+  /* --- products: the light follows the pointer and the product turns to it */
+  if (!reduce && window.matchMedia("(hover: hover)").matches) {
+    document.addEventListener("pointermove", function (ev) {
+      var st = ev.target.closest && ev.target.closest(".card, .hero-in");
+      if (!st || st.classList.contains("unit")) return;
+      var box = (st.querySelector(".stage") || st).getBoundingClientRect(), shot = st.querySelector(".shot");
+      var x = Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width)), y = Math.min(1, Math.max(0, (ev.clientY - box.top) / box.height)), k = st.classList.contains("card") ? 22 : 10;
+      if (st.classList.contains("card")) { st.firstElementChild.style.setProperty("--mx", x * 100 + "%"); st.firstElementChild.style.setProperty("--my", y * 100 + "%"); }
+      shot.style.setProperty("--ry", (x - .5) * k + "deg"); shot.style.setProperty("--rx", (.5 - y) * k * .7 + "deg");
+    }, { passive: true });
+    document.addEventListener("pointerout", function (ev) {
+      var c = ev.target.closest && ev.target.closest(".card:not(.unit)");
+      if (!c || c.contains(ev.relatedTarget)) return;
+      ["--mx", "--my"].forEach(function (n) { c.firstElementChild.style.removeProperty(n); });
+      ["--rx", "--ry"].forEach(function (n) { c.querySelector(".shot").style.removeProperty(n); });
+    });
+  }
+
+  /* the picture you press travels to the product page, where the browser can */
+  document.addEventListener("click", function (ev) {
+    var c = ev.target.closest && ev.target.closest('.card[href*="/products/"]');
+    if (c && !reduce) { var h = document.querySelector(".hero-shot .shot"); if (h) h.style.viewTransitionName = "none"; c.querySelector(".shot").style.viewTransitionName = "product"; }
+  });
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) document.querySelectorAll(".card .shot, .hero-shot .shot").forEach(function (x) { x.style.viewTransitionName = ""; }); });
+
+  /* gear drops into the rack once, as it comes into view */
+  var racks = document.querySelectorAll(".rack");
+  racks.forEach(function (r) { [].forEach.call(r.children, function (u, i) { u.style.setProperty("--i", Math.min(i, 9)); }); });
+  if (racks.length && "IntersectionObserver" in window && !reduce) {
+    var rio = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add("in"); rio.unobserve(x.target); } }); }, { rootMargin: "0px 0px -18% 0px" });
+    racks.forEach(function (r) { rio.observe(r); });
+  } else racks.forEach(function (r) { r.classList.add("in"); });
+
+  /* the product scene: scrolling opens the name, turns the product, brings the facts */
+  var pin = document.querySelector(".hero.pin"), fl = pin ? pin.querySelectorAll(".facts li") : [];
+  if (pin && !reduce) {
+    var scene = function () {
+      var run = pin.offsetHeight - window.innerHeight, on = run > 80 && window.innerWidth > 900;
+      var p = on ? Math.min(1, Math.max(0, -pin.getBoundingClientRect().top / run)) : 0;
+      pin.style.setProperty("--p", p.toFixed(4));
+      fl.forEach(function (li, i) { li.classList.toggle("on", !on || p > .12 + i * .24); });
+    };
+    scene(); window.addEventListener("scroll", scene, { passive: true }); window.addEventListener("resize", scene);
+  }
+
   /* --- find ------------------------------------------------------------- */
   var find = document.querySelector(".find");
   if (find) {
@@ -181,7 +226,6 @@
     var scope = find.dataset.scope;
     var root = find.dataset.root || "/";
     var NONE = find.dataset.none || "";
-    var PENDING = find.dataset.pending || "";
     var cards = [].slice.call(document.querySelectorAll(".card[data-find]"));
     var blocks = [].slice.call(document.querySelectorAll(".cat-block"));
     var index = null, loading = false, pending = "";
@@ -218,14 +262,11 @@
         var a = document.createElement("a");
         a.className = "card";
         a.href = root + "products/" + r.s + "/";
-        var media = document.createElement("span");
-        media.className = "card-media is-placeholder";
+        var media = document.createElement("span"), hold = document.createElement("span");
+        media.className = "card-media stage"; hold.className = "shot is-" + r.k;
         var img = document.createElement("img");
-        img.className = "ph-mark"; img.src = root + "assets/site/logo-mark.png";
-        img.width = 160; img.height = 160; img.alt = ""; img.loading = "lazy";
-        var ph = document.createElement("span");
-        ph.className = "ph-text"; ph.textContent = PENDING;
-        media.appendChild(img); media.appendChild(ph);
+        img.src = root + r.i; img.alt = ""; img.loading = "lazy";
+        hold.appendChild(img); media.appendChild(hold);
         var body = document.createElement("span");
         body.className = "card-body";
         if (r.b) {
